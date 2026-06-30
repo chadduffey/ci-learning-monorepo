@@ -49,3 +49,7 @@ If a package is private, go to the package settings and connect it to the reposi
 The default Kubernetes workflow uses `kind`, so it creates a temporary cluster inside the GitHub runner. That is perfect for learning because it requires no cloud credentials.
 
 When you are ready for a more realistic deployment path, add a separate workflow that uses GitHub Environments and OpenID Connect to authenticate to a cloud provider. Keep that workflow manual at first, and require environment approval before it can deploy.
+
+## Quick test
+
+Test of branch protections.
