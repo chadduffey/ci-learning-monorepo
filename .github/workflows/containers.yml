@@ -1,0 +1,104 @@
+name: Containers
+
+on:
+  pull_request:
+    paths:
+      - apps/**
+      - .github/workflows/containers.yml
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      push_images:
+        description: Push images to GitHub Container Registry.
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: containers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build image (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: api
+            context: apps/api
+          - service: web
+            context: apps/web
+          - service: worker
+            context: apps/worker
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Decide push policy
+        id: policy
+        env:
+          PUSH_IMAGES: ${{ inputs.push_images || false }}
+        run: |
+          if [[ "${{ github.event_name }}" == "push" || "$PUSH_IMAGES" == "true" ]]; then
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "push=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/login-action@v3
+        if: steps.policy.outputs.push == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}/${{ matrix.service }}
+          tags: |
+            type=sha,prefix=sha-
+            type=ref,event=branch
+            type=ref,event=pr
+            type=ref,event=tag
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: ${{ steps.policy.outputs.push == 'true' }}
+          load: ${{ steps.policy.outputs.push != 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: ${{ matrix.context }}
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+
+  containers-complete:
+    name: Containers
+    runs-on: ubuntu-latest
+    needs: build
+    if: always()
+    steps:
+      - name: Check image build result
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          echo "build -> $BUILD_RESULT"
+          test "$BUILD_RESULT" = "success"

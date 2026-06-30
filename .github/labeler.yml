@@ -1,0 +1,31 @@
+area/api:
+  - changed-files:
+      - any-glob-to-any-file: apps/api/**
+
+area/web:
+  - changed-files:
+      - any-glob-to-any-file: apps/web/**
+
+area/worker:
+  - changed-files:
+      - any-glob-to-any-file: apps/worker/**
+
+area/kubernetes:
+  - changed-files:
+      - any-glob-to-any-file: infra/k8s/**
+
+area/terraform:
+  - changed-files:
+      - any-glob-to-any-file: infra/terraform/**
+
+area/ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - scripts/**
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - README.md
+          - docs/**

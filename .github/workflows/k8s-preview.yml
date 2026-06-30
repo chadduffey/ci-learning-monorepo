@@ -1,0 +1,83 @@
+name: Kubernetes Preview
+
+on:
+  pull_request:
+    paths:
+      - apps/**
+      - infra/k8s/**
+      - .github/workflows/k8s-preview.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: k8s-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Kubernetes Preview
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1.14.0
+        with:
+          cluster_name: ci-lab
+
+      - uses: azure/setup-kubectl@v4
+
+      - name: Build local images
+        run: |
+          docker buildx build --load -t local/api:ci apps/api
+          docker buildx build --load -t local/web:ci apps/web
+          docker buildx build --load -t local/worker:ci apps/worker
+
+      - name: Load images into kind
+        run: |
+          kind load docker-image local/api:ci --name ci-lab
+          kind load docker-image local/web:ci --name ci-lab
+          kind load docker-image local/worker:ci --name ci-lab
+
+      - name: Deploy manifests
+        run: kubectl apply -k infra/k8s/overlays/ci
+
+      - name: Wait for deployments
+        run: |
+          kubectl -n ci-lab rollout status deployment/api --timeout=120s
+          kubectl -n ci-lab rollout status deployment/web --timeout=120s
+
+      - name: Run worker smoke job
+        run: |
+          kubectl -n ci-lab create job worker-smoke --from=cronjob/worker
+          kubectl -n ci-lab wait --for=condition=complete job/worker-smoke --timeout=120s
+
+      - name: Smoke test API
+        run: |
+          kubectl -n ci-lab run api-smoke \
+            --image=curlimages/curl:8.11.1 \
+            --restart=Never \
+            --rm \
+            -i \
+            --quiet \
+            -- curl -fsS http://api:8080/healthz
+
+      - name: Smoke test web
+        run: |
+          kubectl -n ci-lab run web-smoke \
+            --image=curlimages/curl:8.11.1 \
+            --restart=Never \
+            --rm \
+            -i \
+            --quiet \
+            -- curl -fsS http://web:8080/healthz
+
+      - name: Dump cluster state
+        if: always()
+        run: |
+          kubectl -n ci-lab get all -o wide || true
+          kubectl -n ci-lab describe pods || true

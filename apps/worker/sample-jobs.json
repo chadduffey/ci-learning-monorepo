@@ -1,0 +1,5 @@
+[
+  { "id": "job-1", "status": "processed", "duration_ms": 120 },
+  { "id": "job-2", "status": "processed", "duration_ms": 80 },
+  { "id": "job-3", "status": "failed", "duration_ms": 40 }
+]

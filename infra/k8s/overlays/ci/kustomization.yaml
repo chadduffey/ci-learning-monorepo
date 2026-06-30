@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ci-lab
+
+resources:
+  - ../../base
+
+images:
+  - name: local/api
+    newTag: ci
+  - name: local/web
+    newTag: ci
+  - name: local/worker
+    newTag: ci
