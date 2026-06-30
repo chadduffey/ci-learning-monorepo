@@ -4,10 +4,11 @@ Use these as deliberate practice. Make one change, open a PR, watch CI fail, the
 
 ## Beginner
 
-1. Break an API unit test by changing the default message in `apps/api/src/api_service/server.py`.
-2. Add trailing whitespace in `apps/web/src/render.js` and watch the web lint job fail.
-3. Change the worker test fixture so `processed` and `failed` counts are wrong.
-4. Run the `CI` workflow manually with `drill = unit-api`, then inspect the failure.
+1. Open a small documentation PR and run the `CI` workflow manually with `drill = unit-api`.
+2. Break an API unit test by changing the default message in `apps/api/src/api_service/server.py`.
+3. Add trailing whitespace in `apps/web/src/render.js` and watch the web lint job fail.
+4. Change the worker test fixture so `processed` and `failed` counts are wrong.
+5. Run the `CI` workflow manually with `drill = unit-api`, then inspect the failure.
 
 ## Intermediate
 
