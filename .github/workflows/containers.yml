@@ -54,7 +54,7 @@ jobs:
             echo "push=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         if: steps.policy.outputs.push == 'true'
         with:
           registry: ghcr.io
