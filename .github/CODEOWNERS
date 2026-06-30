@@ -1,6 +1,7 @@
-# Replace the example below with your GitHub username or team after pushing.
-# * @your-github-username
-#
-# Example:
-# /apps/api/ @your-github-username
-# /infra/    @your-github-username
+* @chadduffey
+
+/apps/api/ @chadduffey
+/apps/web/ @chadduffey
+/apps/worker/ @chadduffey
+/infra/ @chadduffey
+/.github/ @chadduffey
