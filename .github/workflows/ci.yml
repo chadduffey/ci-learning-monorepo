@@ -175,7 +175,7 @@ jobs:
       - name: Check repository layout
         run: python scripts/check_repo_layout.py
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rendered-manifests
           path: rendered-manifests.yaml
